@@ -41,10 +41,10 @@ const built = await agent(`${about}
 ${history}
 This folder may hold work from an earlier run. Look at \`git log main..HEAD\`, \`git status\` and ${t.notes} (if it exists) first, and carry on from there. Keep that file short and current: what you tried, what's next.
 
-Before coding, turn "done when" into a short list of steps, each with how you will check it. Then build exactly this task and nothing more, by the rules in CLAUDE.md and the ponytail skill if it is available.
+Build exactly this task and nothing more, by the rules in CLAUDE.md and the ponytail skill if it is available.
 Follow ${F}/skills/expo.md for anything in app/. Write tests by ${F}/skills/testing.md, and see each new one fail before you make it pass. Never delete, skip or loosen a test or a lint rule.
 Try the result in the running app the way a user or caller would, not only through tests. APP.md says how to start and use the app. If your change makes APP.md wrong or incomplete, update it.${t.ui ? `
-The screens already exist from the prototype: keep them, and replace what's made up behind them. Follow ${F}/skills/interactions.md for what it doesn't show. Before you finish, go through ${F}/skills/ui-review.md yourself and fix what it finds.` : ''}
+The screens already exist from the prototype: keep them, and replace what's made up behind them. Follow ${F}/skills/interactions.md for what it doesn't show.` : ''}
 ${finish}
 
 Decide small unclear things yourself. In "assumptions", list only choices the owner might have made differently: what, why, and what it costs to change later.
@@ -116,13 +116,16 @@ ${finish}`, {
   })
   if (!fixed) return { id: t.id, result: 'interrupted' }
   if (!fixed.check_passed) return { id: t.id, result: 'fail', reason: `the check fails after fixing review findings: ${fixed.summary}`, notes }
+  // Fixed findings come with a test that failed first and the check passed; only disputes get a second look.
+  const disputed = fixed.outcomes.filter(o => o.outcome === 'disputed' && open[o.number - 1])
+  if (!disputed.length) { open = []; break }
   const checked = await agent(`${about}
 
-Check a fix; change no files in the project. These problems were found:
-${show(open)}
+Check a fix; change no files in the project. The fixer disputed these findings:
+${show(disputed.map(o => open[o.number - 1]))}
 
 The fixer says:
-${fixed.outcomes.map(o => `${o.number}. ${o.outcome}: ${o.evidence}`).join('\n')}
+${disputed.map((o, i) => `${i + 1}. ${o.evidence}`).join('\n')}
 
 See the fix with: git diff ${fixed.start_commit}..HEAD
 For each problem, repeat what proved it, in the running app where that's how it was shown. Look at nothing beyond these problems and what the fix itself broke.

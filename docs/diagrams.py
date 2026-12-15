@@ -163,7 +163,7 @@ def task():
     d.arrow([(905, 250), (930, 250), (930, 340), (970, 340)], "yes", at=(930, 300))
     d.box(485, 430, 170, 80, "agent", "Fixer", "only the findings:", "fix or dispute each")
     d.arrow([(570, 310), (570, 430)], "yes", at=(570, 374))
-    d.box(725, 430, 170, 80, "check", "Re-check", "only those findings", "and the fix")
+    d.box(725, 430, 170, 80, "check", "Re-check", "only disputed", "findings")
     d.arrow([(655, 470), (725, 470)])
     d.arrow([(810, 430), (810, 310)], "fixed", at=(810, 374))
     d.box(970, 440, 170, 60, "stop", "fail", "one try used", pill=True)

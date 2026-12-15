@@ -167,23 +167,23 @@ def test_workflow_script_parses():
     subprocess.run(["node", "-e", js], cwd=factory.HOME, check=True)
 
 
-@pytest.mark.parametrize("still_open, calls, result", [([0], 4, "pass"), ([1, 0], 6, "pass"), ([1, 1], 6, "fail")])
-def test_findings_go_round_twice_at_most(still_open, calls, result):
-    """Runs the real workflow script with made-up agents."""
+@pytest.mark.parametrize("outcome, still_open, calls, result", [("fixed", [], 3, "pass"), ("disputed", [0], 4, "pass"), ("disputed", [1, 0], 6, "pass"), ("disputed", [1, 1], 6, "fail")])
+def test_findings_go_round_twice_at_most(outcome, still_open, calls, result):
+    """Fixed findings go straight on; disputed ones are checked again, two rounds at most."""
     js = """const s = require('fs').readFileSync('workflows/task.js', 'utf8').replace('export const', 'const')
-    const left = JSON.parse(process.argv[1]), p = { where: 'a', what: 'b', proof: 'c' }, seen = []
+    const left = JSON.parse(process.argv[1]), outcome = process.argv[2], p = { where: 'a', what: 'b', proof: 'c' }, seen = []
     const agent = async (prompt, o) => { seen.push(o.label)
       if (o.label.startsWith('build')) return { summary: 's', check_passed: true, question: '', assumptions: [], new_tests: [] }
-      if (o.label.startsWith('fix')) return { start_commit: 'x', check_passed: true, summary: 's', outcomes: [] }
+      if (o.label.startsWith('fix')) return { start_commit: 'x', check_passed: true, summary: 's', outcomes: [{ number: 1, outcome, evidence: 'e' }] }
       if (o.label.startsWith('recheck')) return { still_open: left.shift() ? [p] : [], notes: [] }
-      return { problems: [p], notes: [], unconfirmed: process.argv[2] ? ['the look'] : [] } }
+      return { problems: [p], notes: [], unconfirmed: process.argv[3] ? ['the look'] : [] } }
     const parallel = (js) => Promise.all(js.map(j => j()))
     const task = { id: 'A', model: 'sonnet', planned_model: 'sonnet', failures: [], answers: [] }
     new (Object.getPrototypeOf(async function () {}).constructor)('args', 'agent', 'parallel', 'phase', 'log', s)(task, agent, parallel, () => {}, () => {})
       .then(r => console.log(JSON.stringify([seen.length, r.result])))"""
-    blocked = subprocess.run(["node", "-e", js, json.dumps(still_open), "yes"], cwd=factory.HOME, check=True, capture_output=True, text=True)
+    blocked = subprocess.run(["node", "-e", js, json.dumps(still_open), outcome, "yes"], cwd=factory.HOME, check=True, capture_output=True, text=True)
     assert json.loads(blocked.stdout)[1] == ("fail" if result == "fail" else "question")  # never a pass nobody checked
-    out = subprocess.run(["node", "-e", js, json.dumps(still_open)], cwd=factory.HOME, check=True, capture_output=True, text=True)
+    out = subprocess.run(["node", "-e", js, json.dumps(still_open), outcome], cwd=factory.HOME, check=True, capture_output=True, text=True)
     assert json.loads(out.stdout) == [calls, result]
 
 
