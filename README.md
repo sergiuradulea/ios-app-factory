@@ -98,11 +98,6 @@ The control room uses these at certain stages. Without one, it does that step it
 
 The first task is a pilot that proves the tools on your Mac, so stay reachable until it has merged.
 
----|---|
-| In this folder | It asks for a name and creates the app in a new folder next to this one |
-| In an empty folder you made | The app is set up right there |
-| In an existing app's folder | It picks up where it left off |
-
 Every app gets its own git repo, with a private GitHub backup.
 
 ---
